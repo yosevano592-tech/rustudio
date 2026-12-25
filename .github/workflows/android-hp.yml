@@ -17,19 +17,45 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
-      - name: Tes pink
+      - name: Shader ringan dan batas segitiga
         run: |
           python3 - <<'EOF'
           import re
+          def ganti(s, lama, baru):
+              assert s.count(lama) == 1, 'tidak pas: ' + lama
+              return s.replace(lama, baru)
+
           p = 'crates/rustudio-render/src/shader.wgsl'
           s = open(p).read()
-          for n in ['fs_part', 'fs_part_opaque_low', 'fs_part_opaque_shadowed']:
-              m = re.search(r'fn ' + n + r'\s*\(', s)
-              assert m, n + ' tidak ditemukan'
+          ringan = ('\n    if (true) { let n = normalize(in.normal);'
+                    ' let l = 0.35 + 0.65 * max(dot(n, normalize(vec3<f32>(0.4, 1.0, 0.3))), 0.0);'
+                    ' return vec4<f32>(in.color.rgb * l, 1.0); }')
+          for nama in ['fs_part', 'fs_part_opaque_low', 'fs_part_opaque_shadowed']:
+              m = re.search(r'fn ' + nama + r'\s*\(', s)
+              assert m, nama + ' tidak ditemukan'
               i = s.index('{', s.index('->', m.end()))
-              s = s[:i+1] + '\n    if (true) { return vec4<f32>(1.0, 0.0, 1.0, 1.0); }' + s[i+1:]
-              print('diubah:', n)
+              s = s[:i+1] + ringan + s[i+1:]
           open(p, 'w').write(s)
+
+          p = 'crates/rustudio-render/src/render.rs'
+          s = open(p).read()
+          awal = 'let draw = |pass: &mut wgpu::RenderPass,\n'
+          s = ganti(s, awal, 'let tri_used = std::cell::Cell::new(0u64);\n        ' + awal)
+          hitung = 'let instances = u64::from(range.end - range.start);\n'
+          batas = ('            if self.caps.is_powervr() {\n'
+                   '                let total = tri_used.get() + triangles * instances;\n'
+                   '                if total > 300_000 {\n'
+                   '                    static SUDAH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n'
+                   '                    if !SUDAH.swap(true, std::sync::atomic::Ordering::Relaxed) {\n'
+                   '                        eprintln!("BATAS SEGITIGA kena: {total}");\n'
+                   '                    }\n'
+                   '                    return;\n'
+                   '                }\n'
+                   '                tri_used.set(total);\n'
+                   '            }\n')
+          s = ganti(s, hitung, hitung + batas)
+          open(p, 'w').write(s)
+          print('patch OK')
           EOF
       - name: Build APK
         run: bash tools/android/build-apk.sh --arm64
