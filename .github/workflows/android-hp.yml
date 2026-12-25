@@ -17,6 +17,20 @@ jobs:
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-35" "build-tools;35.0.0" "ndk;27.2.12479018" > /dev/null
           echo "ANDROID_NDK_HOME=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
           echo "ANDROID_NDK_ROOT=$ANDROID_HOME/ndk/27.2.12479018" >> "$GITHUB_ENV"
+      - name: Tes pink
+        run: |
+          python3 - <<'EOF'
+          import re
+          p = 'crates/rustudio-render/src/shader.wgsl'
+          s = open(p).read()
+          for n in ['fs_part', 'fs_part_opaque_low', 'fs_part_opaque_shadowed']:
+              m = re.search(r'fn ' + n + r'\s*\(', s)
+              assert m, n + ' tidak ditemukan'
+              i = s.index('{', s.index('->', m.end()))
+              s = s[:i+1] + '\n    if (true) { return vec4<f32>(1.0, 0.0, 1.0, 1.0); }' + s[i+1:]
+              print('diubah:', n)
+          open(p, 'w').write(s)
+          EOF
       - name: Build APK
         run: bash tools/android/build-apk.sh --arm64
       - uses: actions/upload-artifact@v4
