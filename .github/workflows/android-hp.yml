@@ -42,7 +42,7 @@ jobs:
           awal = 'let draw = |pass: &mut wgpu::RenderPass,\n'
           s = ganti(s, awal, 'let tri_used = std::cell::Cell::new(0u64);\n        ' + awal)
           hitung = 'let instances = u64::from(range.end - range.start);\n'
-          batas = ('            if self.caps.is_powervr() {\n'
+          batas = ('            if self.caps.name.to_lowercase().contains("powervr") {\n'
                    '                let total = tri_used.get() + triangles * instances;\n'
                    '                if total > 300_000 {\n'
                    '                    static SUDAH: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);\n'
