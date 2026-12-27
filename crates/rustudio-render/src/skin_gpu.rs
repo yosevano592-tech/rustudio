@@ -199,6 +199,17 @@ impl SkinGpu {
         req: &Request,
     ) {
         let Some(pipeline) = self.pipeline.clone() else { return };
+        // Skip skinning when this part's source buffer can't be made (too many
+        // vertices for the GPU's storage limit, or none): the mesh draws at rest
+        // instead of panicking the editor or stalling every frame.
+        let source_bytes = (req.base.positions.len() * 4 * 16) as u64;
+        if source_bytes == 0 || source_bytes > device.limits().max_storage_buffer_binding_size as u64 {
+            static WARN_ONCE: std::sync::Once = std::sync::Once::new();
+            WARN_ONCE.call_once(|| {
+                log::warn!(target: "rustudio::gpu", "skinning skipped: {} bytes exceeds the GPU storage limit; meshes draw at rest", source_bytes);
+            });
+            return;
+        }
         let src = self.source(device, req.key, req.base);
         let bones = req.palette.len().max(1) as u32;
         let vbuf_id = vbuf as *const wgpu::Buffer as usize;
