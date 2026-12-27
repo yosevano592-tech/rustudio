@@ -3519,7 +3519,11 @@ impl Effects {
                 continue;
             }
             let t0 = rustudio_core::bench::now();
-            let cfg = self.cfg.entry(r).or_insert_with(|| {
+            // Partikel dimatikan sementara: PowerVR mati saat efek partikel digambar.
+        if matches!(d.class_of(r).as_deref(), Some("ParticleEmitter" | "Fire" | "Smoke" | "Sparkles" | "ForceField" | "Explosion")) {
+            continue;
+        }
+        let cfg = self.cfg.entry(r).or_insert_with(|| {
                 match d.class_of(r).as_deref() {
                     Some("ParticleEmitter") => Cfg::Emitter(Box::new(emitter_cfg(d, r))),
                     Some("Fire") => Cfg::Fire(Box::new(fire_cfgs(d, r))),
