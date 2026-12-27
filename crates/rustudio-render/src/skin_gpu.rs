@@ -175,6 +175,7 @@ impl SkinGpu {
             data.push(ws);
             data.push(ids.map(|b| f32::from_bits(b as u32)));
         }
+        log::info!(target: "rustudio::gpu", "skin source: {} bytes, max_buffer {}, max_storage_binding {}", data.len() * 16, device.limits().max_buffer_size, device.limits().max_storage_buffer_binding_size);
         let buf = device.create_buffer_init(&wgpu::util::BufferInitDescriptor {
             label: Some("skin source"),
             contents: bytemuck::cast_slice(&data),
