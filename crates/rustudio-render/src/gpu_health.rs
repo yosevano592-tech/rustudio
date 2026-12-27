@@ -239,8 +239,10 @@ fn format_device_lost_panic(why: &str, last_error: Option<&str>) -> String {
 /// start) instead of a frozen window.
 pub fn check() {
     if let Some(why) = lost() {
-        let last = LAST_ERROR.lock().ok().and_then(|g| g.clone());
-        panic!("{}", format_device_lost_panic(why, last.as_deref()));
+        static WARNED: std::sync::atomic::AtomicBool = std::sync::atomic::AtomicBool::new(false);
+        if !WARNED.swap(true, std::sync::atomic::Ordering::Relaxed) {
+            log::error!(target: "rustudio::gpu", "{why}. Frames won't draw until the app restarts.");
+        }
     }
 }
 
